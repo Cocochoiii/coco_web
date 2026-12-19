@@ -3,7 +3,7 @@ import useRafScroll from '../hooks/useRafScroll.js';
 import '../styles/home-fx.css';
 
 /* Junctions to splice (the top edge of each = the seam from the section above). */
-const SEAMS = ['#stack', '#build', '#numbers', '#ask', '#about', '#contact'];
+const SEAMS = ['#stack', '#build', '#numbers', '#ask', '#about'];
 
 /* A barely-there connector at each section boundary: a faint vertical line +
    a dot that flows downward (previous section -> next) while the seam is near

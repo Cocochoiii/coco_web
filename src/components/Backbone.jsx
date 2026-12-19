@@ -10,7 +10,6 @@ const NODES = [
   { href: '#numbers', label: 'Numbers' },
   { href: '#ask', label: 'Ask' },
   { href: '#about', label: 'About' },
-  { href: '#contact', label: 'Contact' },
 ];
 
 const FLOW_N = 3; // ambient packets travelling down the established trunk

@@ -1,0 +1,103 @@
+/* ============================================================
+   about-contact.css — About + Contact as one closing section.
+   Top row: the story (left) + the character from the old Contact row (right).
+   The character keeps every hand-tuned value in contact-fig.css (box height,
+   scale/translate, float); this file only places it.
+   A full-width horizon line runs under the character's feet; below it sits
+   the contact dock (invitation, four cards, colophon).
+   index.css is untouched: the few old #about / #contact rules that no longer
+   fit are neutralised here with higher-specificity selectors.
+   ============================================================ */
+
+#about .ac {
+  --ac-feet: 0px;  /* nudge the horizon line to the character's feet: positive = line moves down */
+  display: flex;
+  flex-direction: column;
+}
+
+#about .ac-top {
+  display: grid;
+  /* the figure column is exactly as wide as the old Contact figure box */
+  grid-template-columns: minmax(0, 1fr) clamp(440px, 54%, 740px);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: end;                 /* figure box bottom = the line */
+}
+
+#about .ac-top .about-text {
+  position: relative;
+  z-index: 2;                       /* above the figure's (transparent) canvas edge */
+  align-self: center;
+  max-width: 580px;
+  padding-bottom: clamp(8px, 2vh, 24px);
+}
+/* index.css nudged the text left for the old figure-left layout; here it settles in place */
+#about .ac-top .about-text.in { transform: none; }
+
+@media (min-width: 981px) {
+  #about .ac-top .contact__fig { width: 100%; }   /* the grid column already carries the clamp() width */
+}
+
+/* ---------- the dock (#contact) ---------- */
+#about #contact { min-height: 0; }  /* index.css gave the old standalone section 80vh */
+
+#about .ac-dock {
+  position: relative;
+  z-index: 3;                       /* above the figure canvas, which hangs below its box */
+  margin-top: var(--ac-feet);
+  padding-top: clamp(26px, 3.6vh, 40px);
+  scroll-margin-top: 110px;         /* CONTACT in the nav lands with the line just below the header */
+}
+#about .ac-dock::before {           /* the horizon the character stands on */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line) 8%, var(--line) 92%, transparent);
+}
+
+#about .ac-invite {
+  margin: 0 0 22px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(20px, 2.3vw, 30px);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: var(--ink-dim);
+}
+#about .ac-invite a {
+  font-weight: 800;
+  background: linear-gradient(100deg, var(--lav), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-decoration: underline;
+  text-decoration-color: rgba(185, 166, 255, .35);
+  text-underline-offset: 6px;
+}
+#about .ac-invite a .arrow { display: inline-block; transition: transform .25s var(--ease); }
+#about .ac-invite a:hover .arrow { transform: translateX(6px); }
+
+#about .ac-dock .contact__grid { margin-top: 0; }
+/* keep the last row clear of the fixed section rail's label on the right */
+@media (min-width: 1100px) {
+  #about .ac-dock { padding-right: 64px; }
+}
+#about .ac-dock .colophon { margin-top: clamp(40px, 6vh, 64px); }
+
+/* ---------- tablet: stack, character centred under the text ---------- */
+@media (max-width: 980px) {
+  #about .ac-top { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; }
+  #about .ac-top .about-text { max-width: none; padding-bottom: 0; }
+  #about .ac-top .contact__fig { justify-self: center; }
+}
+
+/* ---------- phones: contact-fig.css hides the character; give the line some air ---------- */
+@media (max-width: 760px) {
+  #about .ac-dock { margin-top: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #about .ac-invite a .arrow { transition: none; }
+}

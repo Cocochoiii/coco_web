@@ -161,7 +161,7 @@ export const METRICS = [
 
 /* ---- About ---- */
 export const ABOUT = {
-  facts: ['Northeastern · M.S. CS · May 2027', 'GPA 3.71', 'AWS Global Backbone · SDE intern', 'Boston / San Jose'],
+  facts: ['Northeastern · M.S. CS · GPA 3.71', 'AWS Global Backbone · SDE intern', 'Boston / San Jose'],
   principles: [
     { b: 'Reliability first.', t: 'The interesting engineering starts when traffic spikes and links fail.' },
     { b: 'Prove it in the lab.', t: 'Replay real traffic against the old build and the new one before trusting either.' },

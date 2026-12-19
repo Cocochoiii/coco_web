@@ -1,8 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { LINKS, SPLINE, PROFILE } from '../data/content.js';
-import SplineScene from './SplineScene.jsx';
+import { LINKS, PROFILE } from '../data/content.js';
 import useReveal from '../hooks/useReveal.js';
-import '../styles/contact-fig.css';
 
 const ClipboardIcon = () => (
   <span className="ccard__icon" aria-hidden="true">
@@ -54,7 +52,7 @@ function CopyCard({ label, value, ariaLabel }) {
 
   const act = async () => {
     const ok = await copyText(value);
-    if (!ok) return;
+    if (ok === false) return;
     setCopied(true);
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(false), 1500);
@@ -80,42 +78,43 @@ function CopyCard({ label, value, ariaLabel }) {
   );
 }
 
-/* #contact — closing footer. */
-export default function Contact() {
-  const ledeRef = useReveal();
+const bare = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+/* #contact — the dock under the About section's horizon line: one invitation,
+   four ways to reach me, then the colophon. Rendered by About.jsx (the old
+   standalone Contact section and its duplicate headline are gone). The phone
+   card became a Résumé card; the number is on the résumé itself. */
+export default function ContactDock() {
+  const inviteRef = useReveal();
   const gridRef = useReveal();
 
   return (
-    <footer className="section stack-sec" id="contact" aria-label="Contact">
-      <div className="wrap">
-        <div className="eyebrow">Contact</div>
-        <div className="contact__hero">
-          <p className="contact__lede reveal" ref={ledeRef}>
-            Let's build something that stays up under load.{' '}
-            <a href={`mailto:${LINKS.email}`}>Say hello <span className="arrow">→</span></a>
-          </p>
-          <div className="contact__fig" aria-hidden="true">
-            <SplineScene url={SPLINE.about} />
-          </div>
-        </div>
-        <div className="contact__grid reveal" ref={gridRef}>
-          <CopyCard label="Email" value={LINKS.email} ariaLabel="Copy email address" />
-          <CopyCard label="Phone" value={LINKS.phone} ariaLabel="Copy phone number" />
-          <a className="ccard" href={LINKS.linkedin} target="_blank" rel="noopener" aria-label="Open LinkedIn">
-            <span className="k">LinkedIn</span>
-            <span className="v">{LINKS.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</span>
-            <ArrowIcon />
-          </a>
-          <a className="ccard" href={LINKS.github} target="_blank" rel="noopener" aria-label="Open GitHub">
-            <span className="k">GitHub</span>
-            <span className="v">github.com/Cocochoiii</span>
-            <ArrowIcon />
-          </a>
-        </div>
-        <div className="colophon">
-          <span>© {new Date().getFullYear()} {PROFILE.name} — Boston / San Jose</span>
-          <span><i className="cdot" /> Graduating May 2027 · {PROFILE.status}</span>
-        </div>
+    <footer className="ac-dock" id="contact" aria-label="Contact">
+      <p className="ac-invite reveal" ref={inviteRef}>
+        {PROFILE.status} &mdash;{' '}
+        <a href={`mailto:${LINKS.email}`}>say hello <span className="arrow">→</span></a>
+      </p>
+      <div className="contact__grid reveal" ref={gridRef}>
+        <CopyCard label="Email" value={LINKS.email} ariaLabel="Copy email address" />
+        <a className="ccard" href={LINKS.linkedin} target="_blank" rel="noopener" aria-label="Open LinkedIn">
+          <span className="k">LinkedIn</span>
+          <span className="v">{bare(LINKS.linkedin)}</span>
+          <ArrowIcon />
+        </a>
+        <a className="ccard" href={LINKS.github} target="_blank" rel="noopener" aria-label="Open GitHub">
+          <span className="k">GitHub</span>
+          <span className="v">{bare(LINKS.github)}</span>
+          <ArrowIcon />
+        </a>
+        <a className="ccard" href={LINKS.resume} target="_blank" rel="noopener" aria-label="Open résumé (PDF)">
+          <span className="k">Résumé</span>
+          <span className="v">PDF · one page</span>
+          <ArrowIcon />
+        </a>
+      </div>
+      <div className="colophon">
+        <span>© {new Date().getFullYear()} {PROFILE.name} — Boston / San Jose</span>
+        <span><i className="cdot" /> Graduating May 2027 · {PROFILE.status}</span>
       </div>
     </footer>
   );

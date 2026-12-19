@@ -10,7 +10,6 @@ import WhatIBuild from '../components/WhatIBuild.jsx';
 import Numbers from '../components/Numbers.jsx';
 import AskMeAnything from '../components/AskMeAnything.jsx';
 import About from '../components/About.jsx';
-import Contact from '../components/Contact.jsx';
 
 const EASE = [0.2, 0.7, 0.2, 1];
 const pageV = {
@@ -48,7 +47,6 @@ export default function Home() {
         <Numbers />
         <AskMeAnything />
         <About />
-        <Contact />
       </main>
     </motion.div>
   );
