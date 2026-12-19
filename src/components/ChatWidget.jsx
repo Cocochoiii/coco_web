@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Chat from './Chat.jsx';
 import { STARTERS } from '../data/content.js';
 
-const INTRO = "Hi \u2014 I\u2019m Coco\u2019s assistant. Ask me anything about her.";
+const INTRO = "Hi \u2014 I\u2019m Coco\u2019s assistant. Ask me anything about her work \u2014 every answer was written by Coco.";
 
 /* Floating assistant. Opens a popup that reuses the shared Chat engine.
    - Escape and outside clicks close it (the fab/pop stop propagation).
@@ -62,7 +62,7 @@ export default function ChatWidget() {
           <div className="avatar">C</div>
           <div className="meta">
             <span className="ttl">Ask me anything</span>
-            <span className="sub"><i className="dot" /> usually replies instantly</span>
+            <span className="sub"><i className="dot" /> answers written by Coco</span>
           </div>
           <button className="chat-pop__close" aria-label="Close chat" onClick={() => setOpen(false)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>

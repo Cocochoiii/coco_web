@@ -60,7 +60,7 @@ export default function WhatIBuild() {
               <SplineScene url={SPLINE.build} />
             </div>
             <Sparks items={SPARKS_BUILD} />
-            <div className="figcol-title">Work Experience</div>
+            <div className="figcol-title">Work &amp; Research</div>
           </div>
 
           <div

@@ -1,113 +1,85 @@
 # Coco Choi — Portfolio (React + Vite + Tailwind)
 
-A 1:1 React rewrite of the hand-coded portfolio. **Every design detail, color,
-animation, and interaction from the original is preserved** — the original
-stylesheet is the source of truth and Tailwind is layered on top without
-overriding any of it.
-
-## Requirements
-
-- Node.js 18+ (20+ recommended)
-- npm (or pnpm/yarn — examples use npm)
+Live: https://coco-web-chi.vercel.app · Content matches the résumé `Coco_NG2027_Finalized` (Dec 2026).
 
 ## Run it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-```
-
-## Build & preview
-
-```bash
 npm run build    # outputs to dist/
 npm run preview  # serve the production build locally
 ```
 
-Deploy `dist/` to any static host (Vercel, Netlify, GitHub Pages, S3 …). On
-Vercel/Netlify just point them at the repo — framework preset "Vite", build
-command `npm run build`, output `dist`.
+Requires Node.js 18+ (20+ recommended). Deployed on Vercel from `main`
+(framework preset "Vite", build `npm run build`, output `dist`).
 
----
+## Edit content in one place
 
-## ✏️ Fill these in (search for `TODO`)
+Everything a visitor or a crawler reads comes from **`src/data/content.js`**:
+profile and name, hero line, the six work cards, numbers, About facts,
+chat answers, the tech graph, and every case study (overview → approach →
+impact → stack). Change it there and both the React site and the generated
+files below update on the next build.
 
-Almost everything you'd want to edit lives in **`src/data/content.js`** — copy,
-resume answers, the chat engine, and the tech-graph data are all in that one file.
+| Want to change… | Edit |
+| --- | --- |
+| Name shown on the site (résumé name is `PROFILE.legalName`) | `PROFILE.first` / `PROFILE.last` / `PROFILE.name` |
+| "Open to …" status, hero sentence, meta description | `PROFILE.status`, `PROFILE.heroLine`, `PROFILE.metaDescription` |
+| Domain (canonical URL, sitemap, link previews) | `SITE.url` |
+| Résumé | replace `public/resume.pdf` (keep the lowercase name — Vercel paths are case-sensitive) |
+| Social preview image | `public/og.png` (1200×630) |
 
-1. **LinkedIn URL** — `src/data/content.js` → `LINKS.linkedin`
-   (used by the left rail and the Contact card).
-2. **Résumé** — drop `resume.pdf` into `public/`, then set
-   `LINKS.resume = '/resume.pdf'` in `src/data/content.js`.
-   While it's `'#'` the résumé pill is inert but still shows.
-3. **Social preview image** — in `index.html`, uncomment the `og:url` and
-   `og:image` tags and point them at your deployed URL + a 1200×630 image.
-4. **Spline scenes** (optional) — swap the three URLs in `SPLINE` in
-   `src/data/content.js` for your own scenes.
+## What the build generates (build/site-plugin.js)
 
----
+Chat assistants and link-preview bots read raw HTML and never run React, so
+the build writes real content into the HTML:
 
-## How the design is preserved
+- `index.html` and `work/<slug>.html` — title, description, canonical,
+  Open Graph, JSON-LD, plus a semantic HTML snapshot inside `#root`
+  (React replaces it on mount)
+- `index.md`, `work/<slug>.md` — Markdown versions, linked with `rel="alternate"`
+- `llms.txt`, `sitemap.xml`, `robots.txt`
 
-- **`src/index.css` is the original `styles.css`, verbatim.** It's the single
-  source of truth for the look — colors, layout, every keyframe.
-- **Tailwind has Preflight disabled** (`corePlugins.preflight: false` in
-  `tailwind.config.js`) so utility classes are available but Tailwind **never**
-  resets or overrides the existing styles. The palette
-  (`bg`, `surface`, `lav`, `pink`, `blue`, `ink`, …) and the three fonts
-  (`font-display`, `font-body`, `font-mono`) are exposed as Tailwind tokens if
-  you want to extend the UI later — but the existing components just reuse the
-  original class names.
-- **The 3D tech graph is real Three.js**, pinned to `three@0.128.0` (the r128 the
-  original targeted). It's ported to proper ES-module imports, so bloom
-  post-processing and the fat "LineSegments2" links now **always** load — in the
-  original those were a best-effort CDN include with a graceful fallback, so this
-  is a small fidelity upgrade, not a change in design.
-- **Spline** is loaded via the official CDN module in `index.html`, which
-  registers the `<spline-viewer>` custom element used by `SplineScene`.
+`vercel.json` turns on clean URLs (`/work/aws-backbone` serves
+`work/aws-backbone.html`), falls back to `index.html` for anything else, and
+caches hashed assets for a year. Old links like `/#/work/audi` are upgraded
+to `/work/audi` in `src/main.jsx`.
 
-## Notable behavior notes
+Note: `npm run dev` reads content.js once at start-up for the snapshot; restart
+the dev server to see snapshot changes (the React UI hot-reloads as usual).
 
-- **Intro splash plays on every load**, exactly like the original. To make it
-  play only once per browser session, gate the effect in
-  `src/components/Intro.jsx` — at the very top of the `useEffect`, add:
-
-  ```js
-  if (sessionStorage.getItem('introSeen')) { setGone(true); return; }
-  sessionStorage.setItem('introSeen', '1');
-  ```
-
-- **Accessibility:** flip cards expose `aria-pressed`, and the chips on the back
-  are real `<button>`s, so they're keyboard-reachable. Tapping a chip jumps to
-  the Tech Stack node and intentionally does **not** flip the card.
-- **No `<StrictMode>`** (see `src/main.jsx`). Several effects create long-lived
-  imperative resources (the Three.js graph, canvas loops, the intro). StrictMode's
-  dev-only double-invoke would mount/unmount those twice. Every effect still
-  returns a proper cleanup; this is purely a dev-time choice.
-- Respects `prefers-reduced-motion` throughout (counters, rotator, streaming
-  chat, ambient field, intro all short-circuit to a static state).
-
-## Project structure
+## Structure
 
 ```
-index.html                 Vite entry · fonts · Spline runtime · OG tags
+index.html                 head markers + fonts + Spline runtime
+build/site-plugin.js       pre-render / SEO / llms.txt / sitemap generator
+vercel.json                clean URLs, SPA fallback, cache + content-type headers
 src/
-  main.jsx                 React entry (imports index.css)
-  App.jsx                  Composes the page in the original DOM order
-  index.css                The original stylesheet (design system) + Tailwind
-  data/content.js          ← EDIT EVERYTHING HERE (copy, answers, graph data)
-  hooks/                   useReveal · useRafScroll · usePrefersReducedMotion
-  lib/
-    techNetwork.js         Three.js force-directed tech graph (r128)
-    techBus.js             Lets build-card chips focus a graph node
-    highlight.jsx          Colored keyword highlighting for chat answers
-  components/
-    Intro · Ambient · Grain · ScrollProgress · TopNav · SocialRail · Backbone
-    ResumeLink · Hero · TechStack · WhatIBuild · FlipCard · Numbers
-    Chat · AskMeAnything · ChatWidget · About · Contact · SplineScene · Sparks
-    Magnetic
+  main.jsx                 entry: BrowserRouter, global CSS imports
+  App.jsx                  persistent chrome + routed content
+  data/content.js          ← EDIT EVERYTHING HERE
+  pages/Home.jsx           landing page
+  pages/ProjectDetail.jsx  case study (lazy-loaded chunk)
+  components/              Hero · TechStack · WhatIBuild · Numbers · Chat · About · Contact · …
+  lib/                     Three.js scenes (tech graph, failover net, case demos, backdrops)
+  styles/                  feature CSS (src/index.css is the original design system — untouched)
 ```
+
+## Behavior notes
+
+- **Intro splash** plays once per browser session, never on `/work/...`
+  deep links, lasts ~1.7 s, and any click, key, wheel or touch skips it.
+- **Chat** answers are hand-written in `content.js` and matched in the browser
+  (no LLM). A question that names two specific topics ("Kafka at Audi and
+  WPP?") gets a clarifying question instead of a guess.
+- **Scroll progress** uses CSS scroll-driven animations where supported
+  (Baseline since Oct 2026) and falls back to JS elsewhere.
+- **Numbers** tiles live in `src/styles/numbers-elevated.css`; delete its import
+  in `main.jsx` to return to the flat grid.
+- Respects `prefers-reduced-motion` throughout. No `<StrictMode>` (several
+  effects own long-lived WebGL / canvas resources).
 
 ## Tech
 
-React 18 · Vite 5 · Tailwind CSS 3 · Three.js 0.128 · Spline viewer
+React 18 · Vite 5 · Tailwind CSS 3 · Three.js 0.128 · framer-motion · Lenis · Spline viewer

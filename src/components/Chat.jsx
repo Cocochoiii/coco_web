@@ -1,32 +1,58 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  LABEL, ANSWERS, ROUTES, THINK, PLACEHOLDERS, STARTERS,
+  LABEL, ANSWERS, ROUTES, THINK, PLACEHOLDERS, STARTERS, SPECIFIC_TOPICS, TOPIC_NAMES, LINKS,
 } from '../data/content.js';
 import { highlightWords } from '../lib/highlight.jsx';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import '../styles/chat-fx.css';
 
-/* free-typed question -> topic (first keyword hit wins; order = specific to generic) */
-function route(text) {
+/* free-typed question -> every topic it mentions (ROUTES order = specific to generic) */
+function routeAll(text) {
   const t = text.toLowerCase();
+  const hits = [];
   for (let i = 0; i < ROUTES.length; i++) {
     const kws = ROUTES[i][1];
     for (let j = 0; j < kws.length; j++) {
-      if (t.indexOf(kws[j]) >= 0) return ROUTES[i][0];
+      if (t.indexOf(kws[j]) >= 0) { hits.push(ROUTES[i][0]); break; }
     }
   }
-  return null;
+  return hits;
+}
+
+/* "Know when to ask": a question that names two or more specific things
+   (say, AWS *and* Audi) gets a clarifying question instead of a guess. */
+function decide(text) {
+  const hits = routeAll(text);
+  if (hits.indexOf('bot') >= 0) return { kind: 'answer', key: 'bot' };
+  const specific = hits.filter((h) => SPECIFIC_TOPICS.indexOf(h) >= 0);
+  if (specific.length >= 2) return { kind: 'clarify', options: specific.slice(0, 3) };
+  if (specific.length === 1) return { kind: 'answer', key: specific[0] };
+  if (hits.length) return { kind: 'answer', key: hits[0] };
+  return { kind: 'unknown' };
+}
+
+function joinOr(names) {
+  if (names.length <= 1) return names[0] || '';
+  return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
 
 function resolveAnswer(key) {
   const d = ANSWERS[key];
   if (!d) {
     return {
-      full: "Good question — I don't have a scripted answer for that one, but here's what I can tell you about:",
+      full: `I don't have a written answer for that one yet. The closest things I can tell you about are below — or email Coco at ${LINKS.email}.`,
       follow: STARTERS,
     };
   }
   return { full: d.a, follow: d.follow };
+}
+
+function resolveClarify(options) {
+  const names = options.map((k) => TOPIC_NAMES[k] || LABEL[k] || k);
+  return {
+    full: `That touches ${joinOr(names)}. Which should I start with? I'd rather ask than guess.`,
+    follow: options,
+  };
 }
 
 const ThinkSpinner = () => (
@@ -143,9 +169,9 @@ export default function Chat({ intro, initialSuggest, active = false }) {
   useEffect(() => () => timersRef.current.forEach(clearTimeout), []);
 
   function ask(rawText, isFreeText) {
-    const key = isFreeText ? route(rawText) : rawText;
-    const userText = isFreeText ? rawText : (LABEL[key] || key);
-    const { full, follow } = resolveAnswer(key);
+    const d = isFreeText ? decide(rawText) : { kind: 'answer', key: rawText };
+    const userText = isFreeText ? rawText : (LABEL[rawText] || rawText);
+    const { full, follow } = d.kind === 'clarify' ? resolveClarify(d.options) : resolveAnswer(d.key);
     const words = full.split(' ');
 
     const thinkId = nextId();
@@ -156,7 +182,7 @@ export default function Chat({ intro, initialSuggest, active = false }) {
     ]);
     setThinkIdx(0);
 
-    const delay = reduce ? 0 : 950 + Math.random() * 650;
+    const delay = reduce ? 0 : (d.kind === 'clarify' ? 520 : 950 + Math.random() * 650);
     const t = setTimeout(() => {
       const streamItemId = nextId();
       setItems((prev) =>

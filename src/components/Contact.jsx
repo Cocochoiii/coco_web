@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { LINKS, SPLINE } from '../data/content.js';
+import { LINKS, SPLINE, PROFILE } from '../data/content.js';
 import SplineScene from './SplineScene.jsx';
 import useReveal from '../hooks/useReveal.js';
 import '../styles/contact-fig.css';
@@ -103,7 +103,7 @@ export default function Contact() {
           <CopyCard label="Phone" value={LINKS.phone} ariaLabel="Copy phone number" />
           <a className="ccard" href={LINKS.linkedin} target="_blank" rel="noopener" aria-label="Open LinkedIn">
             <span className="k">LinkedIn</span>
-            <span className="v">linkedin.com/in/…</span>
+            <span className="v">{LINKS.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</span>
             <ArrowIcon />
           </a>
           <a className="ccard" href={LINKS.github} target="_blank" rel="noopener" aria-label="Open GitHub">
@@ -113,8 +113,8 @@ export default function Contact() {
           </a>
         </div>
         <div className="colophon">
-          <span>© 2026 Coco Choi — Boston / San Jose</span>
-          <span><i className="cdot" /> Open to Summer 2026 · May–Aug</span>
+          <span>© {new Date().getFullYear()} {PROFILE.name} — Boston / San Jose</span>
+          <span><i className="cdot" /> Graduating May 2027 · {PROFILE.status}</span>
         </div>
       </div>
     </footer>

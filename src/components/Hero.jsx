@@ -1,10 +1,13 @@
 import React, { useEffect, useRef } from 'react';
-import { HERO_WORDS, SPLINE } from '../data/content.js';
+import { HERO_WORDS, SPLINE, PROFILE, LINKS } from '../data/content.js';
 import SplineScene from './SplineScene.jsx';
+import '../styles/hero-status.css';
 
 /* #home — left name block, right "I build {rotating word}", scroll cue, and the
    home Spline character. The rotator mutates the .rot node directly (add .out,
-   swap text after 400ms, remove .out) to match the original transition exactly. */
+   swap text after 400ms, remove .out) to match the original transition exactly.
+   Under the rotator: one plain sentence saying who this is and at what level,
+   plus the two actions a recruiter actually wants (résumé, email). */
 export default function Hero() {
   const rotRef = useRef(null);
 
@@ -37,11 +40,19 @@ export default function Hero() {
       </div>
       <div className="left">
         <div className="hello">Hello! I'm</div>
-        <h1>Coco<br />Choi</h1>
+        <h1>{PROFILE.first}<br />{PROFILE.last}</h1>
       </div>
       <div className="right">
         <div className="lead">I build</div>
-        <div className="rot" id="rotWord" ref={rotRef}>{HERO_WORDS[0]}</div>
+        <div className="rot" id="rotWord" ref={rotRef} aria-live="off">{HERO_WORDS[0]}</div>
+        <div className="hero-status">
+          <p className="hero-status__line">{PROFILE.heroLine}</p>
+          <p className="hero-status__open"><i className="hero-status__dot" aria-hidden="true" />{PROFILE.status}</p>
+          <div className="hero-status__cta">
+            <a className="hero-cta hero-cta--primary" href={LINKS.resume} target="_blank" rel="noopener">Résumé (PDF)</a>
+            <a className="hero-cta" href={`mailto:${LINKS.email}`}>Email me</a>
+          </div>
+        </div>
       </div>
       <div className="scrollcue">scroll ↓</div>
     </section>

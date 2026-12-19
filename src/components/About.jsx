@@ -42,14 +42,15 @@ export default function About() {
           <div className="eyebrow">About me</div>
           <h2>Software engineer for systems that <span className="u">stay up under load.</span></h2>
           <p>
-            I build <span className="hl hl-tech">network infrastructure and distributed systems</span>{' '}
-            &mdash; traffic-engineering tooling, backbone telemetry pipelines, and backends that stay
-            fast and reliable when traffic spikes and links fail. I&rsquo;m an{' '}
-            <span className="hl hl-org">MSCS candidate at Northeastern</span> (<span className="hl hl-num">GPA 3.8</span>),
-            heading to Amazon&rsquo;s <span className="hl hl-tech">AWS Global Backbone</span> team, with prior
-            data &amp; cloud engineering at Audi, Mars, and WPP across Beijing and Hong Kong. I started in
-            business and film before moving fully into systems engineering, so I care as much about how a
-            system reads as how it runs.
+            I build <span className="hl hl-tech">distributed systems and network infrastructure</span>{' '}
+            &mdash; most recently as an SDE intern on Amazon&rsquo;s{' '}
+            <span className="hl hl-tech">AWS Global Backbone</span>, where I turned a high-level proposal into the
+            lab that scale-tests the backbone&rsquo;s traffic-engineering controller. Before that: data and backend
+            engineering at <span className="hl hl-org">Audi, Mars and WPP</span> across Beijing and Hong Kong, and
+            research on coding agents that know when to ask. I&rsquo;m finishing an{' '}
+            <span className="hl hl-org">M.S. in Computer Science at Northeastern</span>{' '}
+            (<span className="hl hl-num">GPA 3.71, May 2027</span>). I started in business and film, so I care as
+            much about how a system reads as how it runs.
           </p>
           <div className="facts">
             {ABOUT.facts.map((f) => (

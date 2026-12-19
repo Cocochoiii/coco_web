@@ -3,7 +3,7 @@ import { initGlobe } from '../lib/demoGlobe.js';
 import { initFleet } from '../lib/demoFleet.js';
 import { initSwarm } from '../lib/demoSwarm.js';
 import { initIdentity } from '../lib/demoIdentity.js';
-import { initBio } from '../lib/demoBio.js';
+import { initAsk } from '../lib/demoAsk.js';
 import { initEmbed } from '../lib/demoEmbed.js';
 import '../styles/case-demo.css';
 
@@ -13,7 +13,7 @@ const DEMOS = {
   audi: { init: initFleet, cap: 'Connected-vehicle pipeline — drag to orbit · hover a source · click for a burst.' },
   mars: { init: initSwarm, cap: 'Real-time socket layer — drag to rotate · hover to energise · click to broadcast.' },
   wpp: { init: initIdentity, cap: 'Identity resolution — drag to rotate · hover a cluster · click to re-resolve.' },
-  ubiwell: { init: initBio, cap: 'Health-sensing streams — drag to orbit · hover a trace · click to inject a beat.' },
+  'coding-agents': { init: initAsk, cap: 'An underspecified task — lavender agents ask, pink agents guess. Drag to orbit · click a fork to blur it.' },
   'rag-news': { init: initEmbed, cap: 'Embedding space — drag to orbit · click anywhere to run a query.' },
 };
 

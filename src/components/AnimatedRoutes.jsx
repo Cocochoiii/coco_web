@@ -1,7 +1,12 @@
-import React, { useLayoutEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Home from '../pages/Home.jsx';
-import ProjectDetail from '../pages/ProjectDetail.jsx';
+
+/* Case pages (and their six bespoke Three.js demos + backdrop engine) live in a
+   separate chunk, so the landing page doesn't download them up front. The chunk
+   is prefetched once the browser is idle, so opening a case still feels instant. */
+const loadProjectDetail = () => import('../pages/ProjectDetail.jsx');
+const ProjectDetail = lazy(loadProjectDetail);
 
 /* Routed content.
    Entering a case page is intentionally calm: the page just swaps and the header +
@@ -23,11 +28,21 @@ export default function AnimatedRoutes() {
     else window.scrollTo(0, 0);
   }, [location.pathname, location.state]);
 
+  // warm the case-page chunk when the main thread is idle
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => { loadProjectDetail().catch(() => {}); });
+    return () => cancel(id);
+  }, []);
+
   return (
-    <Routes location={location} key={location.pathname}>
-      <Route path="/" element={<Home />} />
-      <Route path="/work/:slug" element={<ProjectDetail />} />
-      <Route path="*" element={<Home />} />
-    </Routes>
+    <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<Home />} />
+        <Route path="/work/:slug" element={<ProjectDetail />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+    </Suspense>
   );
 }

@@ -1,0 +1,11 @@
+/* scroll-progress.css — compositor-driven top bar (see ScrollProgress.jsx) */
+@supports (animation-timeline: scroll()) {
+  .progress.progress--timeline {
+    width: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: progressGrow linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes progressGrow { to { transform: scaleX(1); } }
+}

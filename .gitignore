@@ -1,0 +1,10 @@
+# dependencies & build output (Vercel builds from source)
+node_modules/
+dist/
+.vite/
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+*.log

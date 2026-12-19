@@ -17,6 +17,8 @@
                edges forming as they resolve.                       (WPP)
      rag     — embedding point-cloud; a query lands and its nearest
                neighbours light up + link.                         (RAG)
+     agents  — a task fanning out as a decision tree; now and then a
+               fork sends a question up to the user and back. (research)
 
    Rendered dim + slow + oversized so it reads as a BACKDROP. Legibility
    is enforced in case-bg.css (canvas opacity + blur + a dark scrim over
@@ -276,6 +278,48 @@ export function initCaseBackground(canvas, opts = {}) {
     };
   }
 
+  function buildAgents() {
+    const xs = [-4.4, -1.6, 1.4, 4.2], counts = [1, 3, 6, 12], gaps = [0, 1.9, 1.0, 0.5], lv = [];
+    counts.forEach((n, li) => {
+      const row = [];
+      for (let i = 0; i < n; i++) {
+        const y = li === 0 ? 0 : (i - (n - 1) / 2) * gaps[li];
+        row.push(addNode(new THREE.Vector3(xs[li], y, (Math.random() - 0.5) * 0.9), li === 0 ? 0.26 : (li === 3 ? 0.1 : 0.14)));
+      }
+      lv.push(row);
+    });
+    for (let li = 0; li < lv.length - 1; li++) {
+      lv[li + 1].forEach((c, j) => {
+        const p = lv[li][Math.floor((j * lv[li].length) / lv[li + 1].length)];
+        const a = p.sp.position, b = c.sp.position, pts = [];
+        for (let k = 0; k <= 20; k++) {
+          const t = k / 20, e = t * t * (3 - 2 * t);
+          pts.push(new THREE.Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e));
+        }
+        addArc(pts, 0.22 * INTENSITY);
+      });
+    }
+    const user = addNode(new THREE.Vector3(0, 3.3, -0.6), 0.3);
+    const asks = [lv[1][0], lv[2][3], lv[2][5]].map((n) => {
+      const a = n.sp.position.clone(), b = user.sp.position.clone(), c = a.clone().lerp(b, 0.5);
+      c.y += 1.0;
+      return { n, arc: addArc(new THREE.QuadraticBezierCurve3(a, c, b).getPoints(28), 0.05 * INTENSITY) };
+    });
+    seedPackets(Math.min(26, arcs.length), 0.07);
+    motifTick = (now) => {
+      const T = 5200;
+      let u = 0;
+      asks.forEach((k, i) => {
+        const ph = ((now + i * 1700) % T) / T;
+        const on = ph < 0.3 ? Math.sin((ph / 0.3) * Math.PI) : 0;
+        k.arc.mat.opacity = (0.05 + 0.5 * on) * INTENSITY;
+        k.n.boost = 0.6 * on;
+        u = Math.max(u, on);
+      });
+      user.boost = 0.55 * u;
+    };
+  }
+
   function buildField() {
     const NP = 90, R = 4.2, pts3 = [];
     for (let i = 0; i < NP; i++) {
@@ -299,6 +343,7 @@ export function initCaseBackground(canvas, opts = {}) {
     audi: { orbit: false, churn: 0, build: buildAudi },
     wpp: { orbit: false, churn: 0, build: buildWpp },
     rag: { orbit: true, churn: 0, build: buildRag },
+    agents: { orbit: false, churn: 0, build: buildAgents },
     field: { orbit: true, churn: 0, build: buildField },
   };
   const cfg = CFG[motif] || CFG.field;

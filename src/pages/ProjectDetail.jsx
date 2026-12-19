@@ -1,7 +1,7 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { getProject, getDetail, prevNextProject, PROJECTS, SPLINE } from '../data/content.js';
+import { getProject, getDetail, prevNextProject, PROJECTS, SPLINE, PROFILE } from '../data/content.js';
 import TechRing from '../components/TechRing.jsx';
 import SplineScene from '../components/SplineScene.jsx';
 import ImpactCoverflow from '../components/ImpactCoverflow.jsx';
@@ -9,6 +9,7 @@ import CaseDemo, { CASE_DEMO_SLUGS } from '../components/CaseDemo.jsx';
 import CaseFX from '../components/CaseFX.jsx';
 import CaseBackground from '../components/CaseBackground.jsx';
 import '../styles/case-fx.css';
+import '../styles/case-approach.css';
 
 const EASE = [0.2, 0.7, 0.2, 1];
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
@@ -20,33 +21,34 @@ const inView = { once: true, margin: '-12% 0px' };
 const ACCENT = {
   'aws-backbone': '#8FB4FF',
   mars: '#FF9EC4',
-  ubiwell: '#B9A6FF',
+  'coding-agents': '#B9A6FF',
   audi: '#9EC0FF',
   wpp: '#D3B6FF',
   'rag-news': '#FFB0D0',
 };
 const accentOf = (slug) => ACCENT[slug] || '#B9A6FF';
 
-/* full-bleed 3D backdrop per page. 'globe' = the real AWS-backbone motif;
-   the rest fall back to the generic 'field' until each gets its bespoke one
-   (mars: socket swarm · ubiwell: biosignal stream · audi: pipeline DAG ·
-    wpp: identity-graph merge · rag-news: embedding point-cloud). */
+/* full-bleed 3D backdrop per page (see lib/caseBackground.js):
+   globe = AWS backbone · mars = socket swarm · audi = pipeline DAG ·
+   wpp = identity-graph merge · agents = decision tree that asks · rag = embedding cloud */
 const MOTIF = {
   'aws-backbone': 'globe',
   mars: 'mars',
-  ubiwell: 'ubiwell',
+  'coding-agents': 'agents',
   audi: 'audi',
   wpp: 'wpp',
   'rag-news': 'rag',
 };
 const motifOf = (slug) => MOTIF[slug] || 'field';
 
-/* numbered sections — feeds both the headers (01/02/03) and the right filament */
+/* numbered sections — feeds both the headers and the right filament.
+   Reading order a hiring manager wants: context → decisions → results → tools → demo. */
 const SECTIONS = [
   { id: 'cs-overview', label: 'Overview', n: '01' },
-  { id: 'cs-stack', label: 'Stack', n: '02' },
+  { id: 'cs-approach', label: 'Approach', n: '02' },
   { id: 'cs-impact', label: 'Impact', n: '03' },
-  { id: 'cs-demo', label: 'Demo', n: '04' },
+  { id: 'cs-stack', label: 'Stack', n: '04' },
+  { id: 'cs-demo', label: 'Demo', n: '05' },
 ];
 
 function SectionHead({ children, n }) {
@@ -71,13 +73,30 @@ export default function ProjectDetail() {
     [slug], // d is derived from slug; rebuild the ring only when the project changes
   );
 
+  // keep the tab title in step with the page (the pre-rendered HTML already has it)
+  React.useEffect(() => {
+    if (!p) return undefined;
+    const prevTitle = document.title;
+    document.title = `${p.title} — ${PROFILE.name}`;
+    return () => { document.title = prevTitle; };
+  }, [p]);
+
   if (!p) {
     return (
       <div>
         <main>
           <section className="section cs"><div className="wrap">
             <Link to="/" className="project-back">← Back to work</Link>
-            <h1 className="cs-title">Project not found</h1>
+            <h1 className="cs-title">This case study has moved</h1>
+            <p className="cs-overview">Here is everything that's on the site now:</p>
+            <ul className="cs-approach cs-approach--links">
+              {PROJECTS.map((x) => (
+                <li key={x.slug} className="cs-approach__item">
+                  <Link to={`/work/${x.slug}`} className="cs-approach__t">{x.title}</Link>
+                  <p className="cs-approach__b">{x.role}</p>
+                </li>
+              ))}
+            </ul>
           </div></section>
         </main>
       </div>
@@ -141,10 +160,17 @@ export default function ProjectDetail() {
               </section>
             )}
 
-            {d && d.stack && (
-              <section className="cs-block" id="cs-stack">
-                <SectionHead n="02">Stack</SectionHead>
-                <TechRing items={ringItems} label={`Technologies used at ${p.title}`} />
+            {d && d.approach && (
+              <section className="cs-block" id="cs-approach">
+                <SectionHead n="02">Approach</SectionHead>
+                <motion.ul className="cs-approach" variants={stagger} initial="hidden" whileInView="show" viewport={inView}>
+                  {d.approach.map((x) => (
+                    <motion.li key={x.t} className="cs-approach__item" variants={rise}>
+                      <h3 className="cs-approach__t">{x.t}</h3>
+                      <p className="cs-approach__b">{x.b}</p>
+                    </motion.li>
+                  ))}
+                </motion.ul>
               </section>
             )}
 
@@ -155,9 +181,16 @@ export default function ProjectDetail() {
               </section>
             )}
 
+            {d && d.stack && (
+              <section className="cs-block" id="cs-stack">
+                <SectionHead n="04">Stack</SectionHead>
+                <TechRing items={ringItems} label={`Technologies used at ${p.title}`} />
+              </section>
+            )}
+
             {d && CASE_DEMO_SLUGS.has(slug) && (
               <section className="cs-block" id="cs-demo">
-                <SectionHead n="04">Demo</SectionHead>
+                <SectionHead n="05">Demo</SectionHead>
                 <CaseDemo slug={slug} accent={accentOf(slug)} />
               </section>
             )}

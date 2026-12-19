@@ -1,0 +1,13 @@
+/* intro-fast.css — the splash exits in ~0.45s instead of 0.9s (index.css untouched),
+   and shows a quiet "skip" hint once it has had a moment to establish itself. */
+.intro.done { transition: opacity .45s ease, visibility .45s ease; }
+.intro__skip {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  opacity: 0;
+  animation: introSkipIn .4s ease .6s forwards;
+}
+@keyframes introSkipIn { to { opacity: .55; } }
+@media (hover: none) { .intro__skip { display: none; } }

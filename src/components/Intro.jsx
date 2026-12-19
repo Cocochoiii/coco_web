@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
+import '../styles/intro-fast.css';
+
+/* The "establishing link" splash.
+   - Plays once per browser session, and never on a deep link (/work/...):
+     a recruiter opening a case study, or coming back, goes straight to content.
+   - ~1.7s end to end (was ~4.4s), and any click, key, wheel or touch skips it. */
+const SEEN_KEY = 'introSeen';
+function shouldSkipIntro() {
+  if (typeof window === 'undefined') return true;
+  if (window.location.pathname !== '/') return true;
+  try { if (window.sessionStorage.getItem(SEEN_KEY)) return true; } catch (e) { /* storage blocked */ }
+  return false;
+}
 
 export default function Intro() {
   const rootRef = useRef(null);
   const svgRef = useRef(null);
   const capRef = useRef(null);
   const barRef = useRef(null);
-  const [gone, setGone] = useState(false);
+  const [gone, setGone] = useState(shouldSkipIntro);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
+    if (gone) return undefined;
+    try { window.sessionStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* storage blocked */ }
     const intro = rootRef.current;
     const svg = svgRef.current;
     const cap = capRef.current;
@@ -26,21 +41,28 @@ export default function Intro() {
     html.style.overflow = 'hidden';
     try { window.scrollTo(0, 0); } catch (e) {}
 
+    let tornDown = false;
     function teardown() {
+      if (tornDown) return;
+      tornDown = true;
       packetsOn = false;
       cancelAnimationFrame(rafId);
       html.style.overflow = prevOverflow || '';
+      SKIP_EVENTS.forEach((ev) => window.removeEventListener(ev, teardown, true));
       setDone(true);
-      timers.push(setTimeout(() => setGone(true), 950));
+      timers.push(setTimeout(() => setGone(true), 480));
     }
     const reveal = (delay) => timers.push(setTimeout(teardown, delay));
-    let hardKill = setTimeout(teardown, 6500);
+    let hardKill = setTimeout(teardown, 2600);
+    // any intent to use the page skips the splash
+    const SKIP_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    SKIP_EVENTS.forEach((ev) => window.addEventListener(ev, teardown, { capture: true, passive: true }));
 
     if (reduce || !svg) {
       if (cap) { cap.textContent = 'link established'; cap.style.opacity = '1'; }
       if (bar) bar.style.width = '100%';
       clearTimeout(hardKill);
-      reveal(800);
+      reveal(500);
       return cleanup;
     }
 
@@ -78,18 +100,18 @@ export default function Intro() {
       nodes.forEach((n, i) => {
         if (i === 8) return;
         const cc = dot(n[0], n[1], 0, '#C7BDD8', 5);
-        cc.animate([{ r: 0, opacity: 0 }, { r: 3.4, opacity: 1 }], { duration: 560, delay: 120 + i * 80, fill: 'forwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
+        cc.animate([{ r: 0, opacity: 0 }, { r: 3.4, opacity: 1 }], { duration: 380, delay: 60 + i * 40, fill: 'forwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
       });
       const ctr = dot(300, 180, 0, '#F3EEFA', 13);
-      ctr.animate([{ r: 0, opacity: 0 }, { r: 7, opacity: 1 }], { duration: 700, delay: 320, fill: 'forwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
+      ctr.animate([{ r: 0, opacity: 0 }, { r: 7, opacity: 1 }], { duration: 460, delay: 160, fill: 'forwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
       const halo = dot(300, 180, 7, 'none', 0);
       halo.setAttribute('stroke', '#B9A6FF'); halo.setAttribute('stroke-width', '1.2'); halo.setAttribute('opacity', '0');
-      halo.animate([{ r: 7, opacity: 0.5 }, { r: 24, opacity: 0 }], { duration: 1900, delay: 900, iterations: Infinity, easing: 'ease-out' });
+      halo.animate([{ r: 7, opacity: 0.5 }, { r: 24, opacity: 0 }], { duration: 1300, delay: 450, iterations: Infinity, easing: 'ease-out' });
 
       paths.forEach((p, i) => {
         const len = p.getTotalLength();
         p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
-        p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 760, delay: 480 + i * 90, fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' });
+        p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 460, delay: 220 + i * 45, fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' });
       });
 
       const flow = [];
@@ -108,22 +130,22 @@ export default function Intro() {
           const u = (t * o.speed + o.phase) % 1;
           const pt = o.path.getPointAtLength(u * o.len);
           o.pk.setAttribute('cx', pt.x); o.pk.setAttribute('cy', pt.y);
-          o.pk.setAttribute('opacity', t > 1 ? '0.95' : '0');
+          o.pk.setAttribute('opacity', t > 0.55 ? '0.95' : '0');
         }
         rafId = requestAnimationFrame(loop);
       }
       rafId = requestAnimationFrame(loop);
 
-      if (bar) bar.animate([{ width: '0%' }, { width: '100%' }], { duration: 3000, fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' });
-      if (cap) cap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 300, fill: 'forwards' });
-      timers.push(setTimeout(() => { if (cap) cap.textContent = 'syncing nodes'; }, 1500));
-      timers.push(setTimeout(() => { if (cap) cap.innerHTML = 'link established <span style="color:var(--lav)">&#10003;</span>'; }, 2900));
+      if (bar) bar.animate([{ width: '0%' }, { width: '100%' }], { duration: 1450, fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' });
+      if (cap) cap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 120, fill: 'forwards' });
+      timers.push(setTimeout(() => { if (cap) cap.textContent = 'syncing nodes'; }, 700));
+      timers.push(setTimeout(() => { if (cap) cap.innerHTML = 'link established <span style="color:var(--lav)">&#10003;</span>'; }, 1300));
 
       clearTimeout(hardKill);
-      reveal(3500);
+      reveal(1700);
     } catch (e) {
       clearTimeout(hardKill);
-      reveal(600);
+      reveal(400);
     }
 
     function cleanup() {
@@ -131,9 +153,11 @@ export default function Intro() {
       cancelAnimationFrame(rafId);
       clearTimeout(hardKill);
       timers.forEach(clearTimeout);
+      SKIP_EVENTS.forEach((ev) => window.removeEventListener(ev, teardown, true));
       html.style.overflow = prevOverflow || '';
     }
     return cleanup;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (gone) return null;
@@ -144,6 +168,7 @@ export default function Intro() {
         <svg className="intro__net" id="introNet" ref={svgRef} viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true" />
         <div className="intro__cap" id="introCap" ref={capRef}>establishing link</div>
         <div className="intro__bar" aria-hidden="true"><i id="introBar" ref={barRef} /></div>
+        <div className="intro__skip" aria-hidden="true">click or press any key to skip</div>
       </div>
     </div>
   );
