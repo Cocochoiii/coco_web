@@ -350,13 +350,35 @@ export const DETAILS = {
     location: 'Santa Clara, CA',
     overview:
       `AWS's global backbone is the private network between AWS regions, and a traffic-engineering controller decides how traffic moves across it. New controller builds have to be tested at real scale before they ship. I turned a high-level proposal into the scale-testing framework for that controller — replay tooling in Rust, a BGP path-signaling emulator, and infrastructure as code that stands the whole lab up with one command. It is now built into every scale-test lab through the team's pipeline.`,
-    approach: [
-      { t: 'Real services, not mocks', b: 'Testable scale went from ~12 to ~490 sites without mocking core services, so results reflect the real controller path.' },
-      { t: 'Find the missing writer', b: 'Snapshot replay kept breaking. Tracing it showed 98.7% of span paths had no writer, so I built Rust libraries and a CLI (34 CRs) that replay 20-second snapshots into a 4-node replicated store through single-writer batching.' },
-      { t: "Match the controller's tie-breaking", b: 'In the inherited GoBGP emulator (/32 routes), ~10 of 180 placements failed because it broke ties first-vs-last differently from the controller. Fixing that, then stale-path and route-withdrawal bugs, got 150 of 151 replayed placements to apply.' },
-      { t: 'Prove the lab catches regressions', b: 'Replaying production hours against old and fixed builds caught 2 of 2 known bugs. Baseline-vs-candidate integration tests now run on new builds.' },
-      { t: 'Route around the blocker', b: 'A service dependency was quota-blocked, so I replaced it with DNS host mapping and verified the existing labs before promoting the change.' },
-    ],
+    /* "How it works": a reader-paced step diagram (components/StepDiagram.jsx).
+       It replaces the Approach list and the 3D demo on this page; every step
+       carries one of the decisions above, so nothing from the résumé is lost. */
+    diagram: {
+      title: 'How the AWS scale-test lab works, step by step',
+      desc: 'Production snapshots are replayed into a replicated store for the traffic-engineering controller; a BGP emulator surrounds it with hundreds of sites; old and new builds are compared; the lab itself is deployed as code.',
+      note: 'Simplified view drawn from the résumé — not AWS internals.',
+      cols: 4,
+      nodes: [
+        { id: 'snap', t: 'Snapshots', s: '20 s · production' },
+        { id: 'cli', t: 'Replay CLI', s: 'Rust · 34 CRs' },
+        { id: 'store', t: 'Replicated store', s: '4 nodes · one writer' },
+        { id: 'ctl', t: 'TE controller', s: 'build under test' },
+        { id: 'emu', t: 'BGP emulator', s: 'GoBGP · /32 routes' },
+        { id: 'sites', t: 'Emulated sites', s: '~12 → ~490' },
+        { id: 'diff', t: 'Build diff', s: 'baseline vs candidate' },
+        { id: 'lab', t: 'Lab as code', s: 'AWS CDK · 6 min', detached: true },
+      ],
+      edges: [['snap', 'cli'], ['cli', 'store'], ['store', 'ctl'], ['ctl', 'emu'], ['emu', 'sites'], ['sites', 'diff']],
+      steps: [
+        { t: 'The lab at a glance', b: 'A scale-testing lab for the backbone traffic-engineering controller: production state goes in, an emulated network of up to ~490 sites runs around the controller, and old and new builds are compared at the end. Step through it, or click any box.' },
+        { t: 'Replay production state', b: 'Rust libraries and a CLI (34 CRs) replay 20-second production snapshots into a 4-node replicated store.', n: ['snap', 'cli', 'store'], e: ['snap>cli', 'cli>store'], m: { v: '34', l: 'CRs of Rust replay tooling' } },
+        { t: 'Find the missing writer', b: 'Snapshot replay kept breaking. Tracing it showed 98.7% of span paths had no writer, so writes now go through single-writer batching. An 81-minute run held ±5 ms jitter, within 0.4% of production.', n: ['cli', 'store'], e: ['cli>store'], m: { v: '±5 ms', l: 'jitter over an 81-minute run' } },
+        { t: "Match the controller's tie-breaking", b: 'In the inherited GoBGP emulator (/32 routes), ~10 of 180 placements failed because it broke ties first-vs-last differently from the controller. Fixing that, then stale-path and route-withdrawal bugs, got 150 of 151 replayed placements to apply.', n: ['ctl', 'emu'], e: ['ctl>emu'], m: { v: '150 / 151', l: 'replayed placements applied' } },
+        { t: 'Scale without mocks', b: 'Testable scale went from ~12 to ~490 sites without mocking core services, so results reflect the real controller path.', n: ['store', 'ctl', 'emu', 'sites'], e: ['store>ctl', 'ctl>emu', 'emu>sites'], m: { v: '40×', l: 'testable scale, ~12 → ~490 sites' } },
+        { t: 'Prove the lab catches regressions', b: 'Replaying production hours against old and fixed builds caught 2 of 2 known bugs: a write amplification (59K → 100K+ writes per 5 min) and a routing oscillation. Baseline-vs-candidate integration tests now run on new builds.', n: ['sites', 'diff'], e: ['sites>diff'], alert: ['diff'], m: { v: '2 / 2', l: 'known regressions caught' } },
+        { t: 'Ship the lab as code', b: "AWS CDK (TypeScript), Service Catalog and ECS Fargate, shipped through CI/CD. A quota-blocked service dependency was replaced with DNS host mapping, verified on existing labs before promotion. One command stands the lab up, and the framework is now built into every scale-test lab through the team's pipeline.", n: ['lab'], m: { v: '6 min', l: 'one-command lab stand-up' } },
+      ],
+    },
     highlights: [
       { metric: '40×', label: 'testable scale · ~12 → ~490 sites', body: 'A scale-testing framework for the backbone traffic-engineering controller, now part of every scale-test lab via the team’s pipeline.' },
       { metric: '±5 ms', label: 'jitter over an 81-minute replay', body: 'Within 0.4% of production, replaying 20-second snapshots into a 4-node replicated store with single-writer batching.' },

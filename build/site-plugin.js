@@ -33,6 +33,9 @@ const EXPERIENCE = ['aws-backbone', 'audi', 'mars', 'wpp'];
 const RESEARCH = ['coding-agents'];
 const PROJECT_SLUGS = ['rag-news'];
 const bySlug = (slug) => ({ card: PROJECTS.find((p) => p.slug === slug), d: DETAILS[slug] });
+/* a case with a step diagram keeps its decisions in the steps (step 0 is the overview) */
+const approachOf = (d) => d.approach || (d.diagram ? d.diagram.steps.slice(1).map((x) => ({ t: x.t, b: x.b })) : []);
+const approachTitle = (d) => (d.diagram ? 'How it works' : 'Approach');
 
 /* ---------------- <head> ---------------- */
 function headTags({ title, description, urlPath, mdPath, ld }) {
@@ -181,9 +184,9 @@ function caseSnapshot(slug) {
   </header>
   <main class="pr-main">
     <section>
-      <h2>Approach</h2>
+      <h2>${approachTitle(d)}</h2>
       <ul>
-        ${(d.approach || []).map((x) => `<li><b>${esc(x.t)}.</b> ${esc(x.b)}</li>`).join('\n        ')}
+        ${approachOf(d).map((x) => `<li><b>${esc(x.t)}.</b> ${esc(x.b)}</li>`).join('\n        ')}
       </ul>
     </section>
     <section>
@@ -217,9 +220,9 @@ function caseMd(slug, level = 1) {
     '',
     d.overview,
     '',
-    `${h}# Approach`,
+    `${h}# ${approachTitle(d)}`,
     '',
-    ...(d.approach || []).map((x) => `- **${x.t}.** ${x.b}`),
+    ...approachOf(d).map((x) => `- **${x.t}.** ${x.b}`),
     '',
     `${h}# Impact`,
     '',

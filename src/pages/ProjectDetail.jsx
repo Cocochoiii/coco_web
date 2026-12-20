@@ -8,6 +8,7 @@ import ImpactCoverflow from '../components/ImpactCoverflow.jsx';
 import CaseDemo, { CASE_DEMO_SLUGS } from '../components/CaseDemo.jsx';
 import CaseFX from '../components/CaseFX.jsx';
 import CaseBackground from '../components/CaseBackground.jsx';
+import StepDiagram from '../components/StepDiagram.jsx';
 import '../styles/case-fx.css';
 import '../styles/case-approach.css';
 
@@ -42,14 +43,18 @@ const MOTIF = {
 const motifOf = (slug) => MOTIF[slug] || 'field';
 
 /* numbered sections — feeds both the headers and the right filament.
-   Reading order a hiring manager wants: context → decisions → results → tools → demo. */
-const SECTIONS = [
-  { id: 'cs-overview', label: 'Overview', n: '01' },
-  { id: 'cs-approach', label: 'Approach', n: '02' },
-  { id: 'cs-impact', label: 'Impact', n: '03' },
-  { id: 'cs-stack', label: 'Stack', n: '04' },
-  { id: 'cs-demo', label: 'Demo', n: '05' },
-];
+   Reading order a hiring manager wants: context → decisions → results → tools.
+   A case with a step diagram ("How it works") folds its decisions into the
+   diagram and drops the 3D demo; the others keep Approach + Demo for now. */
+function sectionsFor(d, slug) {
+  const list = [{ id: 'cs-overview', label: 'Overview' }];
+  if (d && d.diagram) list.push({ id: 'cs-how', label: 'How it works' });
+  else if (d && d.approach) list.push({ id: 'cs-approach', label: 'Approach' });
+  if (d && d.highlights) list.push({ id: 'cs-impact', label: 'Impact' });
+  if (d && d.stack) list.push({ id: 'cs-stack', label: 'Stack' });
+  if (d && d.diagram == null && CASE_DEMO_SLUGS.has(slug)) list.push({ id: 'cs-demo', label: 'Demo' });
+  return list.map((x, k) => ({ ...x, n: String(k + 1).padStart(2, '0') }));
+}
 
 function SectionHead({ children, n }) {
   return (
@@ -72,6 +77,8 @@ export default function ProjectDetail() {
     () => (d && d.stack ? d.stack.flatMap((g) => g.items) : []),
     [slug], // d is derived from slug; rebuild the ring only when the project changes
   );
+  const sections = React.useMemo(() => sectionsFor(d, slug), [slug]);
+  const numOf = (id) => (sections.find((x) => x.id === id) || {}).n;
 
   // keep the tab title in step with the page (the pre-rendered HTML already has it)
   React.useEffect(() => {
@@ -115,7 +122,7 @@ export default function ProjectDetail() {
           <div className="wrap">
             {/* decorative layer (sits behind the content) */}
             <div className="cs-glow" aria-hidden="true" />
-            <CaseFX sections={SECTIONS} />
+            <CaseFX sections={sections} />
             <motion.div className="cs-index" aria-hidden="true"
               initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: EASE, delay: 0.1 }}>
@@ -151,7 +158,7 @@ export default function ProjectDetail() {
 
             {d && d.overview && (
               <section className="cs-block" id="cs-overview">
-                <SectionHead n="01">Overview</SectionHead>
+                <SectionHead n={numOf('cs-overview')}>Overview</SectionHead>
                 <motion.p className="cs-overview"
                   initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={inView} transition={{ duration: 0.6, ease: EASE }}>
@@ -160,9 +167,16 @@ export default function ProjectDetail() {
               </section>
             )}
 
-            {d && d.approach && (
+            {d && d.diagram && (
+              <section className="cs-block" id="cs-how">
+                <SectionHead n={numOf('cs-how')}>How it works</SectionHead>
+                <StepDiagram spec={d.diagram} />
+              </section>
+            )}
+
+            {d && d.diagram == null && d.approach && (
               <section className="cs-block" id="cs-approach">
-                <SectionHead n="02">Approach</SectionHead>
+                <SectionHead n={numOf('cs-approach')}>Approach</SectionHead>
                 <motion.ul className="cs-approach" variants={stagger} initial="hidden" whileInView="show" viewport={inView}>
                   {d.approach.map((x) => (
                     <motion.li key={x.t} className="cs-approach__item" variants={rise}>
@@ -176,21 +190,21 @@ export default function ProjectDetail() {
 
             {d && d.highlights && (
               <section className="cs-block" id="cs-impact">
-                <SectionHead n="03">Impact</SectionHead>
+                <SectionHead n={numOf('cs-impact')}>Impact</SectionHead>
                 <ImpactCoverflow highlights={d.highlights} />
               </section>
             )}
 
             {d && d.stack && (
               <section className="cs-block" id="cs-stack">
-                <SectionHead n="04">Stack</SectionHead>
+                <SectionHead n={numOf('cs-stack')}>Stack</SectionHead>
                 <TechRing items={ringItems} label={`Technologies used at ${p.title}`} />
               </section>
             )}
 
-            {d && CASE_DEMO_SLUGS.has(slug) && (
+            {d && d.diagram == null && CASE_DEMO_SLUGS.has(slug) && (
               <section className="cs-block" id="cs-demo">
-                <SectionHead n="05">Demo</SectionHead>
+                <SectionHead n={numOf('cs-demo')}>Demo</SectionHead>
                 <CaseDemo slug={slug} accent={accentOf(slug)} />
               </section>
             )}
