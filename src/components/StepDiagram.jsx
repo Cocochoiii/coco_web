@@ -19,7 +19,9 @@ import '../styles/step-diagram.css';
      board: { w, h, groups: [{ id, label, x, y, w, h }] },   // wide layout
      nodes: [{ id, t, s, ss, at: [x, y, w, h] }],           // flow order; ss = shorter subtitle for phones
      edges: [[fromId, toId, bend?]],                        // toId may be 'group:<id>'
-     steps: [{ t, b, n, e: ['a>b'], alert, focus, groups, note: { at, text, side }, m: { v, l } }],
+     steps: [{ t, b, n, e: ['a>b'], alert, focus, groups, note: { at, text, side? }, m: { v, l } }],
+   A note goes next to its box wherever it crosses nothing (side = preferred spot),
+   otherwise into the margin strip along the bottom of the board.
    }
    Narrow screens drop the groups and notes and lay the boxes out as a
    2-column snake in flow order.
@@ -98,7 +100,37 @@ function sketchArrow(a, b, bend, seed) {
   const h1 = [p2[0] - L * (ux * Math.cos(k) - uy * Math.sin(k)), p2[1] - L * (ux * Math.sin(k) + uy * Math.cos(k))];
   const h2 = [p2[0] - L * (ux * Math.cos(-k) - uy * Math.sin(-k)), p2[1] - L * (ux * Math.sin(-k) + uy * Math.cos(-k))];
   const head = `M${f1(h1[0])} ${f1(h1[1])} L${f1(p2[0])} ${f1(p2[1])} L${f1(h2[0])} ${f1(h2[1])}`;
-  return { line, head };
+  return { line, head, p1, p2, c };
+}
+
+/* ---------- where a handwritten note can go without crossing anything ---------- */
+function qPoint(p1, c, p2, t) {
+  const u = 1 - t;
+  return [u * u * p1[0] + 2 * u * t * c[0] + t * t * p2[0], u * u * p1[1] + 2 * u * t * c[1] + t * t * p2[1]];
+}
+function placeNote(text, at, B, edges, prefer) {
+  const w = text.length * 7.9 + 20;
+  const cand = {
+    below: { x: at.x + 4, y: at.y + at.h + 24, anchor: 'start', text: `↳ ${text}` },
+    right: { x: at.x + at.w + 18, y: at.y + at.h / 2 + 5, anchor: 'start', text: `← ${text}` },
+    above: { x: at.x + 4, y: at.y - 12, anchor: 'start', text: `↓ ${text}` },
+    left: { x: at.x - 18, y: at.y + at.h / 2 + 5, anchor: 'end', text: `${text} →` },
+  };
+  const boxes = Object.values(B.pos);
+  const labels = Object.values(B.groups).map((g) => ({ x: g.x + 10, y: g.y + 6, w: g.label.length * 7.4 + 12, h: 26 }));
+  const pts = edges.flatMap((e) => Array.from({ length: 25 }, (_, k) => qPoint(e.p1, e.c, e.p2, k / 24)));
+  const hit = (r) => r.x0 < 4 || r.x1 > B.w - 4 || r.y0 < 4 || r.y1 > B.h - 4
+    || boxes.concat(labels).some((q) => r.x0 < q.x + q.w + 4 && r.x1 > q.x - 4 && r.y0 < q.y + q.h + 4 && r.y1 > q.y - 4)
+    || pts.some(([px, py]) => px > r.x0 - 4 && px < r.x1 + 4 && py > r.y0 - 4 && py < r.y1 + 4);
+  const order = [prefer, 'below', 'right', 'above', 'left'].filter((k, n, arr) => k && arr.indexOf(k) === n);
+  for (let n = 0; n < order.length; n++) {
+    const c = cand[order[n]];
+    const x0 = c.anchor === 'end' ? c.x - w : c.x;
+    if (hit({ x0, x1: x0 + w, y0: c.y - 16, y1: c.y + 6 }) === false) return c;
+  }
+  // nothing clear next to the box: use the margin strip along the bottom of the board
+  const g = Object.values(B.groups)[0];
+  return { x: (g ? g.x : 0) + 18, y: (g ? g.y + g.h : B.h) - 14, anchor: 'start', text: `↳ ${text}` };
 }
 
 function boardLayout(spec, mode) {
@@ -184,13 +216,11 @@ export default function StepDiagram({ spec }) {
 
   let noteEl = null;
   if (mode === 'wide' && step.note && B.pos[step.note.at]) {
-    const p = B.pos[step.note.at];
-    const right = step.note.side === 'right';
-    const x = right ? p.x + p.w + 18 : p.x + 4;
-    const y = right ? p.y + p.h / 2 + 5 : p.y + p.h + 24;
+    const spot = placeNote(step.note.text, B.pos[step.note.at], B, art.edges, step.note.side);
     noteEl = (
-      <text key={`note-${i}`} className={`sk-note${alertNodes.has(step.note.at) ? ' sk-note--alert' : ''}`} x={x} y={y}>
-        {right ? '← ' : '↳ '}{step.note.text}
+      <text key={`note-${i}`} className={`sk-note${alertNodes.has(step.note.at) ? ' sk-note--alert' : ''}`}
+        x={spot.x} y={spot.y} textAnchor={spot.anchor}>
+        {spot.text}
       </text>
     );
   }
