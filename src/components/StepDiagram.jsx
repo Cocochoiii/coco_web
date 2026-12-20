@@ -1,79 +1,125 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import '../styles/step-diagram.css';
 
 /* ============================================================
-   StepDiagram — a reader-paced, step-by-step architecture diagram.
-   Why this shape (see the design notes in README):
-     - step 0 is the whole picture, readable without touching anything
-     - every later step highlights only what it talks about, moves data only
-       along the connections in play, and shows one résumé number
-     - the reader sets the pace: step list, arrows, ← → keys, or click a box.
-       No autoplay and no scroll-jacking.
-   Layout is computed from the node order, so specs carry no coordinates:
-   a "snake" grid (left→right, then right→left) — 4 columns on wide
-   screens, 2 on narrow ones.
+   StepDiagram — a reader-paced, step-by-step architecture diagram,
+   drawn like a whiteboard sketch: marker strokes that wobble, hand
+   lettering, the box in focus circled, a short side note per step,
+   and the arrows in play drawn on as you step through.
+     - step 0 is the whole board, readable without touching anything
+     - each later step highlights only what it talks about and shows
+       one résumé number in the caption
+     - the reader sets the pace: step list, arrows, ← → keys, or click
+       a box. No autoplay, no scroll-jacking.
+   The wobble is seeded per element, so the drawing never jitters
+   between renders.
+
    spec = {
-     title, desc, note, cols,
-     nodes: [{ id, t, s, detached }],           // in flow order
-     edges: [[fromId, toId], ...],              // consecutive in flow order
-     steps: [{ t, b, n: [ids], e: ['a>b'], alert: [ids], m: { v, l } }],
-   }                                            // steps[0] = overview
+     title, desc, note,
+     board: { w, h, groups: [{ id, label, x, y, w, h }] },   // wide layout
+     nodes: [{ id, t, s, ss, at: [x, y, w, h] }],           // flow order; ss = shorter subtitle for phones
+     edges: [[fromId, toId, bend?]],                        // toId may be 'group:<id>'
+     steps: [{ t, b, n, e: ['a>b'], alert, focus, groups, note: { at, text, side }, m: { v, l } }],
+   }
+   Narrow screens drop the groups and notes and lay the boxes out as a
+   2-column snake in flow order.
    ============================================================ */
 
-/* Layout geometry (SVG units). Wide: 4-column snake with title + subtitle.
-   Narrow (phones): 2-column snake, titles only, so the whole diagram and the
-   caption fit on one screen together. */
-const GEOMETRY = {
-  wide: { cols: 4, w: 168, h: 64, gx: 48, gy: 64, pad: 24 },
-  tall: { cols: 2, w: 180, h: 48, gx: 24, gy: 36, pad: 12 },
-};
+const TALL = { cols: 2, w: 182, h: 56, gx: 26, gy: 42, pad: 16 };
 
-function computeLayout(nodes, mode, wideCols) {
-  const g = GEOMETRY[mode];
-  const cols = mode === 'wide' ? (wideCols || g.cols) : g.cols;
-  const pos = {};
-  nodes.forEach((n, i) => {
-    const r = Math.floor(i / cols);
-    const c0 = i % cols;
-    const c = r % 2 === 0 ? c0 : cols - 1 - c0;
-    pos[n.id] = { x: g.pad + c * (g.w + g.gx), y: g.pad + r * (g.h + g.gy), w: g.w, h: g.h };
-  });
-  const rows = Math.ceil(nodes.length / cols);
-  return {
-    pos,
-    w: g.pad * 2 + cols * g.w + (cols - 1) * g.gx,
-    h: g.pad * 2 + rows * g.h + (rows - 1) * g.gy,
-  };
+/* ---------- a deterministic hand ---------- */
+function seedOf(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rng(seed) {
+  let s = seed || 1;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+const f1 = (n) => n.toFixed(1);
+
+/* one marker stroke: slight overshoot at both ends, a gentle bow, a little tremor */
+function stroke(x1, y1, x2, y2, r, over = 3) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const ax = x1 - ux * over * (0.2 + r()), ay = y1 - uy * over * (0.2 + r());
+  const bx = x2 + ux * over * (0.2 + r()), by = y2 + uy * over * (0.2 + r());
+  const bow = (r() - 0.5) * 2 * Math.min(4.5, len * 0.025);
+  const mx = (ax + bx) / 2 - uy * bow, my = (ay + by) / 2 + ux * bow;
+  const j = () => (r() - 0.5) * 1.6;
+  return `M${f1(ax + j())} ${f1(ay + j())} Q${f1(mx)} ${f1(my)} ${f1(bx + j())} ${f1(by + j())}`;
+}
+function sketchRect(x, y, w, h, seed) {
+  const r = rng(seed);
+  const pass = () => [
+    stroke(x, y, x + w, y, r), stroke(x + w, y, x + w, y + h, r),
+    stroke(x + w, y + h, x, y + h, r), stroke(x, y + h, x, y, r),
+  ].join(' ');
+  return [pass(), pass()];
+}
+/* a hand-drawn loop around something: a bit more than one turn, never closed neatly */
+function sketchLoop(cx, cy, rx, ry, seed) {
+  const r = rng(seed);
+  const n = 16, start = r() * Math.PI * 2, turn = Math.PI * 2 * (1.1 + r() * 0.08);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = start + (turn * i) / n, k = 1 + (r() - 0.5) * 0.07;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)}`
+      + ` ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+  }
+  return d;
 }
 
-/* straight connector between two boxes that share a row or a column;
-   an L-shaped one otherwise. Stops short of both boxes for the arrowhead. */
-function edgePath(a, b) {
-  const gap = 6;
-  if (Math.abs(a.y - b.y) < 1) {
-    const y = a.y + a.h / 2;
-    return b.x > a.x
-      ? `M${a.x + a.w + gap} ${y} H${b.x - gap}`
-      : `M${a.x - gap} ${y} H${b.x + b.w + gap}`;
+/* ---------- geometry ---------- */
+function clipToBox(cx, cy, tx, ty, b, gap) {
+  const dx = tx - cx, dy = ty - cy;
+  const sx = dx === 0 ? Infinity : (b.w / 2) / Math.abs(dx);
+  const sy = dy === 0 ? Infinity : (b.h / 2) / Math.abs(dy);
+  const s = Math.min(sx, sy), len = Math.hypot(dx, dy) || 1;
+  return [cx + dx * s + (dx / len) * gap, cy + dy * s + (dy / len) * gap];
+}
+function sketchArrow(a, b, bend, seed) {
+  const r = rng(seed);
+  const ac = [a.x + a.w / 2, a.y + a.h / 2], bc = [b.x + b.w / 2, b.y + b.h / 2];
+  const p1 = clipToBox(ac[0], ac[1], bc[0], bc[1], a, 7);
+  const p2 = clipToBox(bc[0], bc[1], ac[0], ac[1], b, 9);
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.hypot(dx, dy) || 1;
+  const wob = (bend || 0) + (r() - 0.5) * 6;
+  const c = [(p1[0] + p2[0]) / 2 - (dy / len) * wob, (p1[1] + p2[1]) / 2 + (dx / len) * wob];
+  const line = `M${f1(p1[0])} ${f1(p1[1])} Q${f1(c[0])} ${f1(c[1])} ${f1(p2[0])} ${f1(p2[1])}`;
+  const tx = p2[0] - c[0], ty = p2[1] - c[1], tl = Math.hypot(tx, ty) || 1;
+  const ux = tx / tl, uy = ty / tl, L = 11 + r() * 3, k = 0.46;
+  const h1 = [p2[0] - L * (ux * Math.cos(k) - uy * Math.sin(k)), p2[1] - L * (ux * Math.sin(k) + uy * Math.cos(k))];
+  const h2 = [p2[0] - L * (ux * Math.cos(-k) - uy * Math.sin(-k)), p2[1] - L * (ux * Math.sin(-k) + uy * Math.cos(-k))];
+  const head = `M${f1(h1[0])} ${f1(h1[1])} L${f1(p2[0])} ${f1(p2[1])} L${f1(h2[0])} ${f1(h2[1])}`;
+  return { line, head };
+}
+
+function boardLayout(spec, mode) {
+  if (mode === 'wide') {
+    const pos = {};
+    spec.nodes.forEach((n) => { const [x, y, w, h] = n.at; pos[n.id] = { x, y, w, h }; });
+    const groups = {};
+    (spec.board.groups || []).forEach((g) => { groups[g.id] = g; });
+    return { pos, groups, w: spec.board.w, h: spec.board.h };
   }
-  if (Math.abs(a.x - b.x) < 1) {
-    const x = a.x + a.w / 2;
-    return b.y > a.y
-      ? `M${x} ${a.y + a.h + gap} V${b.y - gap}`
-      : `M${x} ${a.y - gap} V${b.y + b.h + gap}`;
-  }
-  const midY = b.y > a.y ? a.y + a.h + (b.y - a.y - a.h) / 2 : b.y + b.h + (a.y - b.y - b.h) / 2;
-  const ax = a.x + a.w / 2;
-  const bx = b.x + b.w / 2;
-  return b.y > a.y
-    ? `M${ax} ${a.y + a.h + gap} V${midY} H${bx} V${b.y - gap}`
-    : `M${ax} ${a.y - gap} V${midY} H${bx} V${b.y + b.h + gap}`;
+  const g = TALL, pos = {};
+  spec.nodes.forEach((n, i) => {
+    const r = Math.floor(i / g.cols), c0 = i % g.cols, c = r % 2 === 0 ? c0 : g.cols - 1 - c0;
+    pos[n.id] = { x: g.pad + c * (g.w + g.gx), y: g.pad + r * (g.h + g.gy), w: g.w, h: g.h };
+  });
+  const rows = Math.ceil(spec.nodes.length / g.cols);
+  return { pos, groups: {}, w: g.pad * 2 + g.cols * g.w + (g.cols - 1) * g.gx, h: g.pad * 2 + rows * g.h + (rows - 1) * g.gy };
 }
 
 export default function StepDiagram({ spec }) {
   const uid = useId().replace(/:/g, '');
-  const reduce = useReducedMotion();
   const rootRef = useRef(null);
   const [mode, setMode] = useState('wide');
   const [i, setI] = useState(0);
@@ -81,12 +127,12 @@ export default function StepDiagram({ spec }) {
   const steps = spec.steps;
   const step = steps[i];
   const overview = i === 0;
+  const last = steps.length - 1;
 
-  // pick the layout from the component's own width, not the viewport
   useEffect(() => {
     const el = rootRef.current;
     if (el == null) return undefined;
-    const pick = () => setMode(el.clientWidth < 560 ? 'tall' : 'wide');
+    const pick = () => setMode(el.clientWidth < 620 ? 'tall' : 'wide');
     pick();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(pick);
@@ -94,24 +140,37 @@ export default function StepDiagram({ spec }) {
     return () => ro.disconnect();
   }, []);
 
-  const L = useMemo(() => computeLayout(spec.nodes, mode, spec.cols), [spec, mode]);
-  const edges = useMemo(
-    () => spec.edges.map(([a, b]) => ({ id: `${a}>${b}`, d: edgePath(L.pos[a], L.pos[b]) })),
-    [spec, L],
-  );
+  const B = useMemo(() => boardLayout(spec, mode), [spec, mode]);
+
+  // all strokes are computed once per layout; steps only restyle them
+  const art = useMemo(() => {
+    const boxes = {};
+    spec.nodes.forEach((n) => { const p = B.pos[n.id]; boxes[n.id] = sketchRect(p.x, p.y, p.w, p.h, seedOf(`${n.id}-${mode}`)); });
+    const groups = Object.values(B.groups).map((g) => ({ ...g, d: sketchRect(g.x, g.y, g.w, g.h, seedOf(`g-${g.id}`))[0] }));
+    const edges = [];
+    spec.edges.forEach(([a, b, bend]) => {
+      const isGroup = b.startsWith('group:');
+      const target = isGroup ? B.groups[b.slice(6)] : B.pos[b];
+      if (target == null || B.pos[a] == null) return;  // groups exist only on the wide board
+      edges.push({ id: `${a}>${b}`, ...sketchArrow(B.pos[a], target, mode === 'wide' ? bend : 0, seedOf(`${a}>${b}-${mode}`)) });
+    });
+    return { boxes, groups, edges };
+  }, [spec, B, mode]);
 
   const onNodes = new Set(step.n || []);
   const onEdges = new Set(step.e || []);
   const alertNodes = new Set(step.alert || []);
+  const onGroups = new Set(step.groups || []);
+  const focusId = overview ? null : (step.focus || (step.n || [])[0]);
+  const focusBox = focusId ? B.pos[focusId] : null;
+  const focusAlert = focusId ? alertNodes.has(focusId) : false;
+
   const nodeState = (id) => {
     if (overview) return 'base';
     if (onNodes.has(id)) return alertNodes.has(id) ? 'alert' : 'on';
     return 'off';
   };
-  const edgeState = (id) => {
-    if (overview) return 'base';
-    return onEdges.has(id) ? 'on' : 'off';
-  };
+  const edgeState = (id) => (overview ? 'base' : (onEdges.has(id) ? 'on' : 'off'));
 
   const go = (k) => setI((k + steps.length) % steps.length);
   const firstStepWith = (id) => {
@@ -123,60 +182,71 @@ export default function StepDiagram({ spec }) {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
   };
 
-  const last = steps.length - 1;
+  let noteEl = null;
+  if (mode === 'wide' && step.note && B.pos[step.note.at]) {
+    const p = B.pos[step.note.at];
+    const right = step.note.side === 'right';
+    const x = right ? p.x + p.w + 18 : p.x + 4;
+    const y = right ? p.y + p.h / 2 + 5 : p.y + p.h + 24;
+    noteEl = (
+      <text key={`note-${i}`} className={`sk-note${alertNodes.has(step.note.at) ? ' sk-note--alert' : ''}`} x={x} y={y}>
+        {right ? '← ' : '↳ '}{step.note.text}
+      </text>
+    );
+  }
+
   const nextLabel = overview ? 'Start' : (i === last ? 'Start over' : 'Next');
 
   return (
     <div className="sd" ref={rootRef} onKeyDown={onKeyDown}>
       <figure className={`sd-figure sd-figure--${mode}`}>
-        <svg viewBox={`0 0 ${L.w} ${L.h}`} role="img" aria-labelledby={`${uid}-t ${uid}-d`}>
+        <svg viewBox={`0 0 ${B.w} ${B.h}`} role="img" aria-labelledby={`${uid}-t ${uid}-d`}>
           <title id={`${uid}-t`}>{spec.title}</title>
           <desc id={`${uid}-d`}>{spec.desc}</desc>
-          <defs>
-            {['base', 'on', 'off'].map((k) => (
-              <marker key={k} id={`${uid}-a-${k}`} viewBox="0 0 10 10" refX="9" refY="5"
-                markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M0 0 L10 5 L0 10 z" className={`sd-arrowhead sd-arrowhead--${k}`} />
-              </marker>
-            ))}
-          </defs>
 
-          {edges.map((ed) => {
+          {art.groups.map((g) => (
+            <g key={g.id} className={`sk-group${onGroups.has(g.id) ? ' sk-group--on' : ''}`}>
+              <path d={g.d} />
+              <text className="sk-group__label" x={g.x + 14} y={g.y + 24}>{g.label}</text>
+            </g>
+          ))}
+
+          {art.edges.map((ed) => {
             const st = edgeState(ed.id);
+            const draw = st === 'on';
             return (
-              <g key={ed.id} className={`sd-edge sd-edge--${st}`}>
-                <path d={ed.d} markerEnd={`url(#${uid}-a-${st})`} />
-                {st === 'on' && reduce !== true ? (
-                  <circle r="3.4" className="sd-packet">
-                    <animateMotion dur="1.3s" repeatCount="indefinite" path={ed.d} />
-                  </circle>
-                ) : null}
+              <g key={draw ? `${ed.id}-${i}` : ed.id} className={`sk-edge sk-edge--${st}`}>
+                <path d={ed.line} pathLength={draw ? 1 : undefined} className={draw ? 'sk-draw' : undefined} />
+                <path d={ed.head} pathLength={draw ? 1 : undefined} className={draw ? 'sk-draw sk-draw--late' : undefined} />
               </g>
             );
           })}
 
           {spec.nodes.map((n) => {
-            const p = L.pos[n.id];
+            const p = B.pos[n.id];
             const st = nodeState(n.id);
+            const [d1, d2] = art.boxes[n.id];
             const jump = () => go(firstStepWith(n.id));
             return (
-              <g key={n.id}
-                className={`sd-node sd-node--${st}${n.detached ? ' sd-node--detached' : ''}`}
-                role="button" tabIndex={0} aria-label={`${n.t}: ${n.s}`}
-                onClick={jump}
+              <g key={n.id} className={`sk-node sk-node--${st}`} role="button" tabIndex={0}
+                aria-label={`${n.t}: ${n.s}`} onClick={jump}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } }}>
-                <rect x={p.x} y={p.y} width={p.w} height={p.h} rx="10" />
-                {mode === 'wide' ? (
-                  <>
-                    <text className="sd-node__t" x={p.x + p.w / 2} y={p.y + 27} textAnchor="middle">{n.t}</text>
-                    <text className="sd-node__s" x={p.x + p.w / 2} y={p.y + 46} textAnchor="middle">{n.s}</text>
-                  </>
-                ) : (
-                  <text className="sd-node__t" x={p.x + p.w / 2} y={p.y + p.h / 2 + 6} textAnchor="middle">{n.t}</text>
-                )}
+                <rect className="sk-hit" x={p.x} y={p.y} width={p.w} height={p.h} />
+                <g className="sk-box"><path d={d1} /><path d={d2} /></g>
+                <text className="sk-node__t" x={p.x + p.w / 2} y={p.y + (mode === 'wide' ? 27 : 25)} textAnchor="middle">{n.t}</text>
+                <text className="sk-node__s" x={p.x + p.w / 2} y={p.y + (mode === 'wide' ? 47 : 44)} textAnchor="middle">{mode === 'wide' ? n.s : (n.ss || n.s)}</text>
               </g>
             );
           })}
+
+          {focusBox ? (
+            <path key={`focus-${i}-${mode}`} pathLength={1}
+              className={`sk-focus sk-draw${focusAlert ? ' sk-focus--alert' : ''}`}
+              d={sketchLoop(focusBox.x + focusBox.w / 2, focusBox.y + focusBox.h / 2,
+                focusBox.w / 2 + 16, focusBox.h / 2 + 15, seedOf(`focus-${focusId}-${mode}`))} />
+          ) : null}
+
+          {noteEl}
         </svg>
         {spec.note ? <figcaption className="sd-note">{spec.note}</figcaption> : null}
       </figure>

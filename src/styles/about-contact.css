@@ -101,3 +101,15 @@
 @media (prefers-reduced-motion: reduce) {
   #about .ac-invite a .arrow { transition: none; }
 }
+
+/* ---------- bigger character (desktop) ----------
+   The figure box is the same size it was in the old Contact row; the character
+   only fills part of it, so scale her up around her feet (she stays on the line).
+   1 = the old Contact size. Much above ~1.6 the WebGL canvas starts to look soft. */
+#about .ac { --ac-fig-scale: 1.45; }
+@media (min-width: 981px) {
+  #about .ac-top .contact__fig {
+    scale: var(--ac-fig-scale);
+    transform-origin: 36% 100%;
+  }
+}

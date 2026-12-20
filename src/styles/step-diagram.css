@@ -1,65 +1,70 @@
 /* ============================================================
-   step-diagram.css — the case-study "How it works" diagram.
-   Semantics: lavender = in play this step, pink = a problem the step
-   surfaces, dimmed = not part of this step. Flat panels, hairlines,
-   motion only on the connections in play.
+   step-diagram.css — the case-study "How it works" board, drawn like a
+   whiteboard sketch. Marker colours: blue = the board, lavender = in play
+   this step, red-pink = a problem the step surfaces. Hand lettering for the
+   board; the caption stays in the site's own type for easy reading.
    ============================================================ */
 .sd {
-  --sd-on: var(--lav);
-  --sd-alert: var(--pink);
-  --sd-edge: rgba(201, 189, 232, .38);
+  --mk-blue: #86a9ff;
+  --mk-on: #c9b8ff;
+  --mk-alert: #ff7fa1;
+  --mk-ink: #e8eaf8;
+  --hand: 'Kalam', 'Bradley Hand', 'Segoe Print', var(--body);
   position: relative;
   z-index: 1;
 }
 
-/* ---------- diagram ---------- */
+/* ---------- the board ---------- */
 .sd-figure {
   margin: 0;
-  padding: clamp(12px, 2vw, 22px);
+  padding: clamp(10px, 1.6vw, 20px);
   border: 1px solid var(--line);
   border-radius: 18px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0) 45%),
-    rgba(16, 12, 24, .55);
+    linear-gradient(118deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, 0) 38%),
+    rgba(16, 13, 26, .6);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
 .sd-figure svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sd-figure--tall svg { max-width: 440px; margin: 0 auto; }
-.sd-figure--tall .sd-node__t { font-size: 18px; }
+.sd-figure--tall svg { max-width: 460px; margin: 0 auto; }
 
-.sd-node { cursor: pointer; outline: none; transition: opacity .35s var(--ease); }
-.sd-node rect {
-  fill: rgba(255, 255, 255, .035);
-  stroke: var(--line);
-  stroke-width: 1;
-  transition: fill .35s, stroke .35s;
-}
-.sd-node__t { font-family: var(--body); font-weight: 600; font-size: 15px; fill: var(--ink); }
-.sd-node__s { font-family: var(--mono); font-size: 11.5px; fill: var(--muted); transition: fill .35s; }
-.sd-node--detached rect { stroke-dasharray: 5 5; }
+.sk-node { cursor: pointer; outline: none; transition: opacity .35s var(--ease); }
+.sk-hit { fill: transparent; }
+.sk-box path { fill: none; stroke: var(--mk-blue); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.sk-box path + path { stroke-width: 1.2; opacity: .5; }
+.sk-node__t { font-family: var(--hand); font-weight: 700; font-size: 18px; fill: var(--mk-ink); }
+.sk-node__s { font-family: var(--hand); font-size: 14px; fill: rgba(232, 234, 248, .6); transition: fill .3s; }
 
-.sd-node--on rect { fill: rgba(185, 166, 255, .13); stroke: var(--sd-on); }
-.sd-node--on .sd-node__s { fill: var(--sd-on); }
-.sd-node--alert rect { fill: rgba(255, 158, 196, .12); stroke: var(--sd-alert); }
-.sd-node--alert .sd-node__s { fill: var(--sd-alert); }
-.sd-node--off { opacity: .3; }
-.sd-node:hover rect { stroke: var(--sd-on); }
-.sd-node:focus-visible rect { stroke: var(--sd-on); stroke-width: 2; }
+.sk-node--on .sk-box path { stroke: var(--mk-on); }
+.sk-node--on .sk-node__s { fill: var(--mk-on); }
+.sk-node--alert .sk-box path { stroke: var(--mk-alert); }
+.sk-node--alert .sk-node__s { fill: var(--mk-alert); }
+.sk-node--off { opacity: .26; }
+.sk-node:hover .sk-box path { stroke: var(--mk-on); }
+.sk-node:focus-visible .sk-box path { stroke: var(--mk-on); stroke-width: 3; }
 
-.sd-edge { transition: opacity .35s var(--ease); }
-.sd-edge path { fill: none; stroke: var(--sd-edge); stroke-width: 1.4; transition: stroke .35s; }
-.sd-edge--off { opacity: .25; }
-.sd-edge--on path {
-  stroke: var(--sd-on);
-  stroke-width: 1.8;
-  stroke-dasharray: 5 6;
-  animation: sdFlow .9s linear infinite;
-}
-.sd-arrowhead { fill: var(--sd-edge); }
-.sd-arrowhead--on { fill: var(--sd-on); }
-.sd-packet { fill: #fff; }
-@keyframes sdFlow { to { stroke-dashoffset: -11; } }
+.sk-edge { transition: opacity .35s var(--ease); }
+.sk-edge path { fill: none; stroke: var(--mk-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.sk-edge--off { opacity: .2; }
+.sk-edge--on path { stroke: var(--mk-on); stroke-width: 2.5; opacity: 1; }
+
+.sk-group path { fill: none; stroke: rgba(134, 169, 255, .5); stroke-width: 1.6; stroke-dasharray: 9 8; stroke-linecap: round; transition: stroke .3s; }
+.sk-group__label { font-family: var(--hand); font-size: 15px; fill: rgba(134, 169, 255, .9); }
+.sk-group--on path { stroke: var(--mk-on); }
+.sk-group--on .sk-group__label { fill: var(--mk-on); }
+
+.sk-focus { fill: none; stroke: var(--mk-on); stroke-width: 2.3; stroke-linecap: round; }
+.sk-focus--alert { stroke: var(--mk-alert); }
+
+.sk-note { font-family: var(--hand); font-size: 15.5px; fill: var(--mk-on); animation: skNote .45s ease .45s both; }
+.sk-note--alert { fill: var(--mk-alert); }
+
+/* marker drawing on: paths carry pathLength="1" */
+.sk-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: skDraw .7s cubic-bezier(.45, 0, .2, 1) forwards; }
+.sk-draw--late { animation-delay: .55s; animation-duration: .25s; }
+@keyframes skDraw { to { stroke-dashoffset: 0; } }
+@keyframes skNote { from { opacity: 0; } to { opacity: 1; } }
 
 .sd-note { margin: 10px 2px 0; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
@@ -70,7 +75,6 @@
   gap: clamp(18px, 3vw, 40px);
   margin-top: 22px;
 }
-
 .sd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; align-content: start; }
 .sd-step {
   display: flex;
@@ -92,10 +96,10 @@
 .sd-step:hover { background: rgba(255, 255, 255, .04); color: var(--ink); }
 .sd-step.is-on { background: rgba(185, 166, 255, .1); color: var(--ink); }
 .sd-step__n { flex: none; font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.sd-step.is-on .sd-step__n { color: var(--sd-on); }
+.sd-step.is-on .sd-step__n { color: var(--mk-on); }
 
 .sd-caption { display: flex; flex-direction: column; min-height: 260px; }
-.sd-caption__k { margin: 0 0 6px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .3px; color: var(--sd-on); }
+.sd-caption__k { margin: 0 0 6px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .3px; color: var(--mk-on); }
 .sd-caption__t {
   margin: 0 0 10px;
   font-family: var(--display);
@@ -105,7 +109,6 @@
   color: var(--ink);
 }
 .sd-caption__b { margin: 0 0 16px; max-width: 62ch; font-size: 15px; line-height: 1.65; color: var(--ink-dim); }
-
 .sd-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 18px; }
 .sd-metric__v {
   font-family: var(--display);
@@ -131,9 +134,9 @@
   cursor: pointer;
   transition: border-color .2s, background-color .2s;
 }
-.sd-btn:hover { border-color: var(--sd-on); }
-.sd-btn--next { border-color: transparent; background: var(--sd-on); color: #15101f; }
-.sd-btn--next:hover { background: #cdbfff; }
+.sd-btn:hover { border-color: var(--mk-on); }
+.sd-btn--next { border-color: transparent; background: var(--mk-on); color: #15101f; }
+.sd-btn--next:hover { background: #d9ccff; }
 
 /* ---------- narrow: numbers-only step strip, caption below ---------- */
 @media (max-width: 760px) {
@@ -145,6 +148,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sd-edge--on path { animation: none; stroke-dasharray: none; }
-  .sd-node, .sd-edge, .sd-node rect, .sd-edge path { transition: none; }
+  .sk-draw { animation: none; stroke-dashoffset: 0; }
+  .sk-note { animation: none; }
+  .sk-node, .sk-edge, .sk-box path, .sk-group path { transition: none; }
 }
