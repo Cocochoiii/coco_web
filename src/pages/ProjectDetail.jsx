@@ -11,6 +11,7 @@ import CaseBackground from '../components/CaseBackground.jsx';
 import StepDiagram from '../components/StepDiagram.jsx';
 import '../styles/case-fx.css';
 import '../styles/case-approach.css';
+import '../styles/case-compact.css';
 
 const EASE = [0.2, 0.7, 0.2, 1];
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } } };
@@ -191,14 +192,36 @@ export default function ProjectDetail() {
             {d && d.highlights && (
               <section className="cs-block" id="cs-impact">
                 <SectionHead n={numOf('cs-impact')}>Impact</SectionHead>
-                <ImpactCoverflow highlights={d.highlights} />
+                {d.diagram ? (
+                  <motion.ul className="cs-strip" variants={stagger} initial="hidden" whileInView="show" viewport={inView}>
+                    {d.highlights.map((h) => (
+                      <motion.li key={h.metric} className="cs-strip__item" variants={rise}>
+                        <span className="cs-strip__v">{h.metric}</span>
+                        <span className="cs-strip__l">{h.label}</span>
+                      </motion.li>
+                    ))}
+                  </motion.ul>
+                ) : (
+                  <ImpactCoverflow highlights={d.highlights} />
+                )}
               </section>
             )}
 
             {d && d.stack && (
               <section className="cs-block" id="cs-stack">
                 <SectionHead n={numOf('cs-stack')}>Stack</SectionHead>
-                <TechRing items={ringItems} label={`Technologies used at ${p.title}`} />
+                {d.diagram ? (
+                  <dl className="cs-stacklist">
+                    {d.stack.map((g) => (
+                      <div key={g.group} className="cs-stacklist__row">
+                        <dt>{g.group}</dt>
+                        <dd>{g.items.map((it) => <span key={it} className="cs-stacklist__chip">{it}</span>)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <TechRing items={ringItems} label={`Technologies used at ${p.title}`} />
+                )}
               </section>
             )}
 

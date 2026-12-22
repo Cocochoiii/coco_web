@@ -68,6 +68,23 @@
 
 .sd-note { margin: 10px 2px 0; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
+/* the idea in one sentence, above the board */
+.sd-lede {
+  margin: 0 0 18px;
+  max-width: 62ch;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(17px, 1.7vw, 21px);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* step 0: numbered badges on the board + legend along the bottom margin */
+.sk-callout__ring { fill: rgba(16, 13, 26, .9); stroke: var(--mk-on); stroke-width: 1.8; stroke-linecap: round; }
+.sk-callout__n { font-family: var(--hand); font-weight: 700; font-size: 15px; fill: var(--mk-on); }
+.sk-callout__t { font-family: var(--hand); font-size: 15.5px; fill: var(--mk-on); }
+.sd-legend { margin: 10px 4px 0; font-family: var(--hand); font-size: 15px; line-height: 1.5; color: var(--mk-on); white-space: pre-wrap; }
+
 /* ---------- steps + caption ---------- */
 .sd-panel {
   display: grid;

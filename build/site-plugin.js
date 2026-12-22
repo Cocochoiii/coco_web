@@ -185,6 +185,7 @@ function caseSnapshot(slug) {
   <main class="pr-main">
     <section>
       <h2>${approachTitle(d)}</h2>
+      ${d.diagram && d.diagram.lede ? `<p>${esc(d.diagram.lede)}</p>` : ''}
       <ul>
         ${approachOf(d).map((x) => `<li><b>${esc(x.t)}.</b> ${esc(x.b)}</li>`).join('\n        ')}
       </ul>
@@ -222,6 +223,7 @@ function caseMd(slug, level = 1) {
     '',
     `${h}# ${approachTitle(d)}`,
     '',
+    ...(d.diagram && d.diagram.lede ? [d.diagram.lede, ''] : []),
     ...approachOf(d).map((x) => `- **${x.t}.** ${x.b}`),
     '',
     `${h}# Impact`,

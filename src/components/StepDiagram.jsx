@@ -15,9 +15,11 @@ import '../styles/step-diagram.css';
    between renders.
 
    spec = {
-     title, desc, note,
+     title, desc, note, lede,                              // lede = the idea in one sentence
+     callouts: [{ at, n, text }],                           // step 0 badges + legend
      board: { w, h, groups: [{ id, label, x, y, w, h }] },   // wide layout
-     nodes: [{ id, t, s, ss, at: [x, y, w, h] }],           // flow order; ss = shorter subtitle for phones
+     tall: { w, h },                                        // optional hand-placed phone board
+     nodes: [{ id, t, s, ss, at: [x, y, w, h], atTall }],   // flow order; ss/atTall = phone subtitle/position
      edges: [[fromId, toId, bend?]],                        // toId may be 'group:<id>'
      steps: [{ t, b, n, e: ['a>b'], alert, focus, groups, note: { at, text, side? }, m: { v, l } }],
    A note goes next to its box wherever it crosses nothing (side = preferred spot),
@@ -141,6 +143,12 @@ function boardLayout(spec, mode) {
     (spec.board.groups || []).forEach((g) => { groups[g.id] = g; });
     return { pos, groups, w: spec.board.w, h: spec.board.h };
   }
+  // a hand-placed phone layout, when the spec provides one for every box
+  if (spec.tall && spec.nodes.every((n) => n.atTall)) {
+    const pos = {};
+    spec.nodes.forEach((n) => { const [x, y, w, h] = n.atTall; pos[n.id] = { x, y, w, h }; });
+    return { pos, groups: {}, w: spec.tall.w, h: spec.tall.h };
+  }
   const g = TALL, pos = {};
   spec.nodes.forEach((n, i) => {
     const r = Math.floor(i / g.cols), c0 = i % g.cols, c = r % 2 === 0 ? c0 : g.cols - 1 - c0;
@@ -225,10 +233,33 @@ export default function StepDiagram({ spec }) {
     );
   }
 
+  // step 0 explains itself: numbered badges on the board + a one-line legend
+  const callouts = overview ? (spec.callouts || []).filter((c) => B.pos[c.at]) : [];
+  let legendEls = null;
+  if (mode === 'wide' && callouts.length) {
+    const g = Object.values(B.groups)[0];
+    let lx = (g ? g.x : 0) + 18;
+    const ly = (g ? g.y + g.h : B.h) - 14;
+    legendEls = callouts.map((c) => {
+      const p = B.pos[c.at];
+      const bx = p.x - 4, by = p.y - 4;
+      const item = (
+        <g key={`co-${c.n}`} className="sk-callout">
+          <path className="sk-callout__ring" d={sketchLoop(bx, by, 12, 12, seedOf(`co-${c.at}`))} />
+          <text className="sk-callout__n" x={bx} y={by + 5} textAnchor="middle">{c.n}</text>
+          <text className="sk-callout__t" x={lx} y={ly}>{`(${c.n}) ${c.text}`}</text>
+        </g>
+      );
+      lx += (c.text.length + 5) * 7.9 + 26;
+      return item;
+    });
+  }
+
   const nextLabel = overview ? 'Start' : (i === last ? 'Start over' : 'Next');
 
   return (
     <div className="sd" ref={rootRef} onKeyDown={onKeyDown}>
+      {spec.lede ? <p className="sd-lede">{spec.lede}</p> : null}
       <figure className={`sd-figure sd-figure--${mode}`}>
         <svg viewBox={`0 0 ${B.w} ${B.h}`} role="img" aria-labelledby={`${uid}-t ${uid}-d`}>
           <title id={`${uid}-t`}>{spec.title}</title>
@@ -277,7 +308,11 @@ export default function StepDiagram({ spec }) {
           ) : null}
 
           {noteEl}
+          {legendEls}
         </svg>
+        {mode === 'tall' && callouts.length ? (
+          <p className="sd-legend">{callouts.map((c) => `(${c.n}) ${c.text}`).join('   ')}</p>
+        ) : null}
         {spec.note ? <figcaption className="sd-note">{spec.note}</figcaption> : null}
       </figure>
 
